@@ -8,6 +8,7 @@ import {
   Server,
 } from "lucide-react";
 import { Button } from "./ui/Button";
+import { BaudRateField } from "./BaudRateField.tsx";
 import type {
   ConnectionType,
   PortSummary,
@@ -139,16 +140,15 @@ export function ConfigPanel({
             </div>
             <div className="w-28 shrink-0">
               <label className="text-theme-11 font-medium text-[var(--text-muted)]">{t("baud", lang)}</label>
-              <select
+              <BaudRateField
                 className={sel}
                 value={config.baudRate}
-                onChange={(e) => onConfigChange({ ...config, baudRate: Number(e.currentTarget.value) })}
+                rates={baudRates}
+                onChange={(baudRate) => onConfigChange({ ...config, baudRate })}
                 disabled={isConnected || isBusy}
-              >
-                {baudRates.map((r) => (
-                  <option key={r} value={r}>{r}</option>
-                ))}
-              </select>
+                lang={lang}
+                title={t("baud_hint", lang)}
+              />
             </div>
             <div className="flex items-center gap-1 pb-0.5 shrink-0">
               {!isConnected ? (
@@ -289,16 +289,15 @@ export function ConfigPanel({
               </div>
               <div className="w-20">
                 <label className="text-theme-11 font-medium text-[var(--text-muted)]">{t("baud", lang)}</label>
-                <select
+                <BaudRateField
                   className={`${sel} w-full mt-0.5`}
                   value={config.baudRate}
-                  onChange={(e) => onConfigChange({ ...config, baudRate: Number(e.currentTarget.value) })}
+                  rates={baudRates}
+                  onChange={(baudRate) => onConfigChange({ ...config, baudRate })}
                   disabled={isConnected || isBusy}
-                >
-                  {baudRates.map((r) => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                </select>
+                  lang={lang}
+                  title={t("baud_hint", lang)}
+                />
               </div>
               <div className="w-20">
                 <label className="text-theme-11 font-medium text-[var(--text-muted)]">{t("tcp_server_listen_port", lang)}</label>

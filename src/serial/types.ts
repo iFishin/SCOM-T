@@ -68,13 +68,18 @@ export type SerialConfig = {
 
 // ── Constants ──
 
+/**
+ * Dropdown presets only — the baud field also accepts a typed value, so an
+ * uncommon rate is never unreachable. Kept short on purpose (issue #63): a
+ * 40-entry list puts near-miss values such as 76800 next to 115200, and
+ * picking one still opens the port successfully, so the mistake only shows up
+ * as garbage on the wire.
+ */
 export const BAUD_RATES = [
-  50, 75, 110, 134, 150, 200, 300, 600, 1200, 1800, 2400, 4800,
-  9600, 14400, 19200, 28800, 38400, 57600, 76800, 115200,
-  128000, 144000, 153600, 230400, 256000, 307200, 460800, 576000, 614400,
-  691200, 921600,
-  1000000, 1152000, 1500000, 1843200, 2000000, 2457600, 2500000, 2764800,
-  3000000, 3500000, 3686400, 4000000,
+  1200, 2400, 4800, 9600, 14400, 19200, 28800, 38400,
+  56000, 57600, 115200, 128000,
+  230400, 256000, 460800, 512000, 921600,
+  1000000, 1152000, 1500000, 2000000,
 ];
 
 export const DATA_BITS_OPTIONS: SelectOption<SerialConfig["dataBits"]>[] = [
