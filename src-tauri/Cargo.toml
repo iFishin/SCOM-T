@@ -1,6 +1,6 @@
 [package]
 name = "scom-t"
-version = "0.3.92"
+version = "0.3.93"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2021"
