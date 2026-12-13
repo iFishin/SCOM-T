@@ -18,6 +18,8 @@ import type { TextEncoding } from "../utils/encoding.ts";
 
 export type ActiveSessionData = {
   sessionId: string;
+  /** Tab label, shown wherever a setting only applies to this tab. */
+  sessionName: string;
   /**
    * 该标签页所属的指令组。组 = 共享的指令表；默认每页一个组（#19），
    * 也可以多页指向同一个组（#60）。
@@ -108,6 +110,7 @@ function useCrashLogWriter(sessionId: string) {
 
 function SessionContent({
   sessionId,
+  sessionName,
   groupId,
   config,
   lang,
@@ -133,6 +136,7 @@ function SessionContent({
   showLogPanel = true,
 }: {
   sessionId: string;
+  sessionName: string;
   groupId: string;
   config: SerialConfig;
   lang: Lang;
@@ -194,6 +198,7 @@ function SessionContent({
   useEffect(() => {
     const data: ActiveSessionData = {
       sessionId,
+      sessionName,
       groupId,
       config,
       logSource: serial.logSource,
@@ -229,7 +234,7 @@ function SessionContent({
     onDataRef.current = data;
     if (isActive) onActiveData?.(data);
   }, [
-    sessionId, groupId, config, serial.logSource, serial.isConnected, serial.isBusy, serial.statusText,
+    sessionId, sessionName, groupId, config, serial.logSource, serial.isConnected, serial.isBusy, serial.statusText,
     serial.connectedPort, serial.error, serial.fileSendProgress,
     serial.logCapWarning, serial.ports, serial.tcpConnectionStatus,
     serial.tcpServerStatus, serial.tcpServerClients, serial.latencyMs,
@@ -299,11 +304,18 @@ export type SessionManagerApi = {
   setGroup: (sessionId: string, groupId: string) => void;
   /** One-time migration of bindings that only existed in the settings mirror. */
   hydrateGroups: (byId: Record<string, string>) => void;
+  /**
+   * Merge a partial config into one session. Used by the settings dialog:
+   * character encoding lives on the session, so the dialog writes to the
+   * active tab instead of a global field.
+   */
+  patchConfig: (sessionId: string, patch: Partial<SerialConfig>) => void;
 };
 
 type SessionManagerProps = {
   lang: Lang;
   receiveMode: ReceiveMode;
+  /** Fallback for tabs saved before encodings moved into the session config. */
   receiveEncoding: TextEncoding;
   sendEncoding: TextEncoding;
   displayMode: LogDisplayMode;
@@ -372,11 +384,20 @@ export function SessionManager({
   setGroupRef.current = setSessionGroup;
   const hydrateGroupsRef = useRef(hydrateGroups);
   hydrateGroupsRef.current = hydrateGroups;
+  const sessionsLiveRef = useRef(sessions);
+  sessionsLiveRef.current = sessions;
+  const updateSessionConfigRef = useRef(updateSessionConfig);
+  updateSessionConfigRef.current = updateSessionConfig;
   useEffect(() => {
     if (!apiRef) return;
     const api: SessionManagerApi = {
       setGroup: (id, groupId) => setGroupRef.current(id, groupId),
       hydrateGroups: (byId) => hydrateGroupsRef.current(byId),
+      patchConfig: (id, patch) => {
+        const current = sessionsLiveRef.current.find((s) => s.id === id);
+        if (!current) return;
+        updateSessionConfigRef.current(id, { ...current.config, ...patch });
+      },
     };
     apiRef.current = api;
     return () => {
@@ -528,12 +549,13 @@ export function SessionManager({
             >
               <SessionContent
                 sessionId={session.id}
+                sessionName={session.name}
                 groupId={session.groupId ?? DEFAULT_CONFIG_FILE}
                 config={session.config}
                 lang={lang}
                 receiveMode={receiveMode}
-                receiveEncoding={receiveEncoding}
-                sendEncoding={sendEncoding}
+                receiveEncoding={session.config.receiveEncoding ?? receiveEncoding}
+                sendEncoding={session.config.sendEncoding ?? sendEncoding}
                 displayMode={displayMode}
                 onDisplayModeChange={onDisplayModeChange}
                 portFilterMode={portFilterMode}
