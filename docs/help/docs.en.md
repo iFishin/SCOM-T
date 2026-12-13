@@ -36,7 +36,7 @@ Configure in the **Port Config** panel:
 | Item | Description |
 |---|---|
 | Port | List of available serial devices |
-| Baud rate | Common 9600 ~ 921600, must match the device |
+| Baud rate | Presets cover 1200 ~ 2000000; pick 'Custom…' to type an uncommon rate. Must match the device |
 | Data bits / Parity / Stop bits | Usually 8 / None / 1, follow the device manual |
 | Flow control | None / Software / Hardware, per device needs |
 
