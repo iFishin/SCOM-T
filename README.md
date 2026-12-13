@@ -294,8 +294,8 @@ chmod +x .git/hooks/post-tag
 ## 常见问题
 
 <details>
-<summary><b>Q: 程序启动后提示 1420 端口被占用？</b></summary>
-这是 Vite 开发服务器的端口。结束占用该端口的进程后重试即可：<code>powershell "Stop-Process -Id (Get-NetTCPConnection -LocalPort 1420).OwningProcess -Force"</code>
+<summary><b>Q: 程序启动后提示 1422 端口被占用？</b></summary>
+这是 Vite 开发服务器的端口（默认用 1422 是为了避开 Tauri 默认的 1420，方便同机并行调试另一个 Tauri 项目）。结束占用该端口的进程后重试即可：<code>powershell "Stop-Process -Id (Get-NetTCPConnection -LocalPort 1422).OwningProcess -Force"</code>
 </details>
 
 <details>
