@@ -41,15 +41,17 @@ export default defineConfig(async () => ({
     },
   },
   // 2. tauri expects a fixed port, fail if that port is not available
+  // 1422 rather than Tauri's default 1420: another Tauri project on this
+  // machine claims 1420, and strictPort means we would just refuse to start.
   server: {
-    port: 1420,
+    port: 1422,
     strictPort: true,
     host: host || false,
     hmr: host
       ? {
           protocol: "ws",
           host,
-          port: 1421,
+          port: 1423,
         }
       : undefined,
     watch: {
