@@ -146,12 +146,14 @@ function App() {
     }
     rawPushToast(msg, type);
   }, [rawPushToast]);
-  const { settings, loaded, flushSettings, updateHotkeys, updateTheme, resetTheme, updatePromptRowCount, updateLang, updateCompactMode, updateCloseBehavior, updateAllowMultiInstance, updateLayoutMode, updateGridLayout, updateTimestampFormat, updateSendMode, updateReceiveMode, updateDisplayMode, updateAppendNewline, updateLogRetentionDays, updatePortFilterMode, updateTopCollapsed, updateRightCollapsed, updateMockSerial, updateCustomEnders, updateSessions, updateCloudServerUrl, updateCloudAuthToken, updateCloudUploaderName, updateRxIdleFlushMs, updateLogBatchFlushMs, updateMaxLogs, updateReceiveEncoding, updateSendEncoding, updateLogFileState } = useSettings();
+  const { settings, loaded, flushSettings, updateHotkeys, updateTheme, resetTheme, updatePromptRowCount, updateLang, updateCompactMode, updateCloseBehavior, updateAllowMultiInstance, updateLayoutMode, updateGridLayout, updateTimestampFormat, updateSendMode, updateReceiveMode, updateDisplayMode, updateAppendNewline, updateLogRetentionDays, updatePortFilterMode, updateTopCollapsed, updateRightCollapsed, updateMockSerial, updateCustomEnders, updateSessions, updateCloudServerUrl, updateCloudAuthToken, updateCloudUploaderName, updateRxIdleFlushMs, updateLogBatchFlushMs, updateMaxLogs, updateLogFileState } = useSettings();
   const lang = settings.lang ?? "zh";
   const sendMode = settings.sendMode ?? "ascii";
   const receiveMode = settings.receiveMode ?? "ascii";
-  const receiveEncoding = settings.receiveEncoding ?? "utf-8";
-  const sendEncoding = settings.sendEncoding ?? "utf-8";
+  // 编码从 0.3.94 起跟着会话走（见 SerialConfig.receiveEncoding）。这两个值
+  // 只是旧标签页的兜底：它们没有按会话记录过编码时，沿用升级前那套全局设置。
+  const legacyReceiveEncoding = settings.receiveEncoding ?? "utf-8";
+  const legacySendEncoding = settings.sendEncoding ?? "utf-8";
   const appendNewline = settings.appendNewline ?? "\r\n";
   const customEnders = settings.customEnders ?? [];
 
@@ -164,6 +166,9 @@ function App() {
     flowControl: "none", rts: false, dtr: false, connectionType: "serial",
     tcpHost: "", tcpPort: 23, tcpProtocol: "rfc2217",
   };
+  // 当前标签页实际生效的编码：会话自己记了就用会话的，否则用旧的全局值。
+  const receiveEncoding = config.receiveEncoding ?? legacyReceiveEncoding;
+  const sendEncoding = config.sendEncoding ?? legacySendEncoding;
   // Logs reach the panels through a subscription, not through this state
   // object: see `logSource`. Everything below changes at human speed.
   const logSource = sessionData?.logSource;
@@ -269,6 +274,16 @@ function App() {
     const id = sessionData?.sessionId;
     if (!id) return;
     sessionApiRef.current?.setGroup(id, groupId);
+  }, [sessionData?.sessionId]);
+
+  /**
+   * 编码属于会话（0.3.94）。设置弹窗虽然只有一个，但它改的是「当前标签页」，
+   * 所以写回该标签页的 config，而不是全局设置。其它标签页各存各的。
+   */
+  const patchActiveConfig = useCallback((patch: Partial<SerialConfig>) => {
+    const id = sessionData?.sessionId;
+    if (!id) return;
+    sessionApiRef.current?.patchConfig(id, patch);
   }, [sessionData?.sessionId]);
 
   // One-time migration: older versions kept a tab's group binding only in
@@ -837,8 +852,8 @@ function App() {
               <SessionManager
                 lang={lang}
                 receiveMode={receiveMode}
-                receiveEncoding={receiveEncoding}
-                sendEncoding={sendEncoding}
+                receiveEncoding={legacyReceiveEncoding}
+                sendEncoding={legacySendEncoding}
                 displayMode={settings.displayMode ?? "card"}
                 onDisplayModeChange={updateDisplayMode}
                 portFilterMode={settings.portFilterMode ?? "default"}
@@ -1321,8 +1336,8 @@ function App() {
                   <SessionManager
                     lang={lang}
                     receiveMode={receiveMode}
-                    receiveEncoding={receiveEncoding}
-                    sendEncoding={sendEncoding}
+                    receiveEncoding={legacyReceiveEncoding}
+                    sendEncoding={legacySendEncoding}
                     displayMode={settings.displayMode ?? "card"}
                     onDisplayModeChange={updateDisplayMode}
                     portFilterMode={settings.portFilterMode ?? "default"}
@@ -1483,8 +1498,9 @@ function App() {
         onMaxLogsChange={updateMaxLogs}
         receiveEncoding={receiveEncoding}
         sendEncoding={sendEncoding}
-        onReceiveEncodingChange={updateReceiveEncoding}
-        onSendEncodingChange={updateSendEncoding}
+        encodingScopeName={sessionData?.sessionName}
+        onReceiveEncodingChange={(encoding) => patchActiveConfig({ receiveEncoding: encoding })}
+        onSendEncodingChange={(encoding) => patchActiveConfig({ sendEncoding: encoding })}
       />
       {/* ── Notification card modal ── */}
       {cardNotifications.length > 0 && (

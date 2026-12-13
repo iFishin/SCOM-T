@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import type { SerialConfig } from "./useSerialPort.ts";
 import { DEFAULT_CONFIG_FILE } from "../utils/sessionConfigFile.ts";
+import { DEFAULT_ENCODING, isTextEncoding } from "../utils/encoding.ts";
 
 const MAX_SESSIONS = 4;
 const STORAGE_KEY = "scom_t_sessions";
@@ -34,6 +35,9 @@ function defaultConfig(): SerialConfig {
     tcpHost: "",
     tcpPort: 23,
     tcpProtocol: "rfc2217",
+    // 编码跟着标签页走（0.3.94）：新标签页从 UTF-8 起，改了只影响自己。
+    receiveEncoding: DEFAULT_ENCODING,
+    sendEncoding: DEFAULT_ENCODING,
   };
 }
 
@@ -71,6 +75,22 @@ export function fillMissingGroups(
   return { sessions: changed ? next : sessions, changed };
 }
 
+/**
+ * Stored configs may predate per-session encodings, or carry a hand-edited
+ * value that no longer parses. Keep a recognised encoding; a missing/unknown
+ * one stays `undefined` so the legacy global setting still applies instead of
+ * silently forcing UTF-8 on devices that were readable before the upgrade.
+ */
+export function normalizeStoredConfig(config: SerialConfig | undefined): SerialConfig {
+  const { receiveEncoding, sendEncoding, ...rest } = config ?? ({} as SerialConfig);
+  return {
+    ...defaultConfig(),
+    ...rest,
+    receiveEncoding: isTextEncoding(receiveEncoding) ? receiveEncoding : undefined,
+    sendEncoding: isTextEncoding(sendEncoding) ? sendEncoding : undefined,
+  };
+}
+
 function loadSessions(): SerialSession[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -81,6 +101,7 @@ function loadSessions(): SerialSession[] {
           const { activeConfigFile, ...rest } = s;
           return {
             ...rest,
+            config: normalizeStoredConfig(s.config),
             // Corrupt/hand-edited storage must not put a non-string where the
             // group id is expected; old entries only have `activeConfigFile`.
             groupId:

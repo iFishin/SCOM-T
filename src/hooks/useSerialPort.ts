@@ -3,6 +3,7 @@ import { readFile } from "@tauri-apps/plugin-fs";
 import { bytesToHex, formatTimestamp } from "../utils/hexConverter.ts";
 import { LosslessTextDecoder, decodeBytes } from "../utils/textDecoding.ts";
 import { DEFAULT_ENCODING, type TextEncoding } from "../utils/encoding.ts";
+import { redecodeReceivedEntries } from "../utils/logRedecode.ts";
 import { encodeSendPayload } from "../utils/sendPayload.ts";
 import { enderStringToBytes } from "../utils/enderOptions.ts";
 import { appLogger } from "../utils/appLogger.ts";
@@ -83,6 +84,13 @@ export type SerialConfig = {
   tcpHost: string;
   tcpPort: number;
   tcpProtocol: TcpProtocol;
+  /**
+   * 这个端口的字符集，随会话一起保存。两台设备说不同语言时（一台 GBK
+   * 中文、一台 Shift_JIS），切标签就等于切编码，不用再回设置里改全局值。
+   * 缺失表示这台机器是在编码下沉到会话之前存的，回落到旧版全局设置。
+   */
+  receiveEncoding?: TextEncoding;
+  sendEncoding?: TextEncoding;
 };
 
 // A plugin read event is keyed only by serial path, so only one hook may own a
@@ -293,6 +301,21 @@ export function useSerialPort({
     // 换字符集后旧的半截字节已经没有意义，setEncoding 会一并清空 carry。
     decoders.client.setEncoding(receiveEncoding);
     decoders.server.setEncoding(receiveEncoding);
+  }, [receiveEncoding]);
+
+  /**
+   * 换编码时把已经显示出来的接收行重解一遍。`rawBytes` 才是真相，`payload`
+   * 只是上一次解码的结果；不重解的话，用户把编码从 UTF-8 改成 GB18030 后，
+   * 屏幕上仍是满屏乱码（新数据才正常），会以为设置没生效。
+   * 只处理 ASCII 视图的接收行：HEX 视图不经过解码，发送行是用户自己输入的。
+   */
+  const lastReceiveEncodingRef = useRef(receiveEncoding);
+  useEffect(() => {
+    const previous = lastReceiveEncodingRef.current;
+    lastReceiveEncodingRef.current = receiveEncoding;
+    if (previous === receiveEncoding) return;
+    const { entries, changed } = redecodeReceivedEntries(logsRef.current, receiveEncoding);
+    if (changed) applyLogs(entries);
   }, [receiveEncoding]);
 
   useEffect(() => {

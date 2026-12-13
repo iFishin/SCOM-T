@@ -111,9 +111,13 @@ export type AppSettings = {
   timestampFormat?: "time" | "datetime" | "none";
   sendMode?: SendMode;
   receiveMode?: ReceiveMode;
-  /** 接收方向的字符集。只影响 ASCII 视图的文本；HEX 视图与 .log 里的原始字节照旧。 */
+  /**
+   * 接收方向的字符集。**已弃用为全局值**：0.3.94 起编码存进每个会话的
+   * `SerialConfig.receiveEncoding`，这里只留给升级前保存过的旧标签页兜底
+   * （见 App 里的 legacyReceiveEncoding）。别再往这里写。
+   */
   receiveEncoding?: TextEncoding;
-  /** 发送方向的字符集。HEX 模式与结尾符不受影响。 */
+  /** 发送方向的字符集，同上：仅作旧会话的兜底值。 */
   sendEncoding?: TextEncoding;
   displayMode?: LogDisplayMode;
   appendNewline?: string;
@@ -688,14 +692,6 @@ export function useSettings() {
     }));
   }
 
-  function updateReceiveEncoding(encoding: TextEncoding) {
-    setSettings((current) => ({ ...current, receiveEncoding: encoding }));
-  }
-
-  function updateSendEncoding(encoding: TextEncoding) {
-    setSettings((current) => ({ ...current, sendEncoding: encoding }));
-  }
-
   function updateLogBatchFlushMs(ms: number) {
     setSettings((current) => ({
       ...current,
@@ -756,8 +752,6 @@ export function useSettings() {
     updateRxIdleFlushMs,
     updateLogBatchFlushMs,
     updateMaxLogs,
-    updateReceiveEncoding,
-    updateSendEncoding,
     updateLogFileState,
   };
 }

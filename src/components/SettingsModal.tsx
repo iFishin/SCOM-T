@@ -63,6 +63,8 @@ type SettingsModalProps = {
   onMaxLogsChange?: (count: number) => void;
   receiveEncoding?: TextEncoding;
   sendEncoding?: TextEncoding;
+  /** 标签页名：编码按会话保存，卡片要说明它只改当前这一个。 */
+  encodingScopeName?: string;
   onReceiveEncodingChange?: (encoding: TextEncoding) => void;
   onSendEncodingChange?: (encoding: TextEncoding) => void;
 };
@@ -113,6 +115,7 @@ export function SettingsModal({
   onMaxLogsChange,
   receiveEncoding = "utf-8",
   sendEncoding = "utf-8",
+  encodingScopeName,
   onReceiveEncodingChange,
   onSendEncodingChange,
 }: SettingsModalProps) {
@@ -126,8 +129,16 @@ export function SettingsModal({
       </div>
       <div className="text-xs text-[var(--text-muted)] mb-3">
         {lang === "zh"
-          ? "设备用什么编码发数据就选什么。选错不会丢字节：解不出来的字节会显示成 \\xHH。HEX 视图与日志文件始终保留原始字节。"
-          : "Pick the charset your device speaks. Nothing is lost if you pick wrong: undecodable bytes show as \\xHH, and the HEX view / log file always keep the raw bytes."}
+          ? `设备用什么编码发数据就选什么。选错不会丢字节：解不出来的字节会显示成 \\xHH。HEX 视图与日志文件始终保留原始字节。${
+              encodingScopeName
+                ? `这里只改「${encodingScopeName}」这一个标签页，其它串口各存各的。`
+                : ""
+            }`
+          : `Pick the charset your device speaks. Nothing is lost if you pick wrong: undecodable bytes show as \\xHH, and the HEX view / log file always keep the raw bytes.${
+              encodingScopeName
+                ? ` This only affects the "${encodingScopeName}" tab — other ports keep their own.`
+                : ""
+            }`}
       </div>
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
